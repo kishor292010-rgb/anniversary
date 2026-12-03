@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Happy Anniversary!</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yeseva+One&family=Hind:wght@400;600&display=swap">
+<style>
+:root{--bg:#2b1646;--ink:#fff4e0;--muted:#d9c4e8;--gold:#ffb627;--rose:#ff6b8b;--card:#3a2060;color-scheme:dark}
+@media (prefers-color-scheme: light){:root{--bg:#fff3e6;--ink:#2b1646;--muted:#6b4a85;--gold:#c77700;--rose:#c2294f;--card:#ffe3c4;color-scheme:light}}
+*{box-sizing:border-box}
+html{height:100%}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:"Hind",system-ui,sans-serif;font-size:18px;line-height:1.6;
+ padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);overflow-x:hidden}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+#gate{position:fixed;inset:0;z-index:10;background:radial-gradient(circle at 50% 40%,#5a2a8a,#1d0d33);color:#fff4e0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;transition:opacity .8s,visibility .8s}
+#gate.off{opacity:0;visibility:hidden}
+.ring{font-size:72px;animation:beat 1.4s ease-in-out infinite}
+@keyframes beat{50%{transform:scale(1.2)}}
+#gate p{margin:12px 0 28px;font-size:1.1rem}
+button,label.btn{font:inherit;font-weight:600;background:var(--gold);color:#2b1646;border:0;border-radius:999px;padding:14px 28px;cursor:pointer}
+button.alt{background:transparent;color:var(--ink);border:2px solid var(--rose)}
+button:focus-visible,label.btn:focus-within,.ph:focus-visible{outline:3px solid var(--rose);outline-offset:3px}
+header{padding:64px 24px 24px;text-align:center;max-width:720px;margin:0 auto;position:relative;z-index:1}
+h1{font-family:"Yeseva One",Georgia,serif;font-weight:400;font-size:clamp(2.4rem,10vw,4.4rem);line-height:1.1;margin:0 0 14px;color:var(--gold);display:flex;flex-wrap:wrap;justify-content:center;gap:0 .28em}
+h1 span{display:inline-block;opacity:0;transform:translateY(30px) scale(.8)}
+.go h1 span{animation:pop .7s cubic-bezier(.2,1.4,.4,1) forwards;animation-delay:calc(var(--i)*.15s + .3s)}
+@keyframes pop{to{opacity:1;transform:none}}
+.names{font-family:"Yeseva One",Georgia,serif;font-size:clamp(1.5rem,6vw,2.2rem);margin:0;opacity:0}
+.go .names,.go .date{animation:fade 1s 1.2s forwards}
+.date{color:var(--muted);margin:6px 0 0;opacity:0}
+@keyframes fade{to{opacity:1}}
+#wish{min-height:5.2em;max-width:520px;margin:22px auto 0;font-size:1.15rem;color:var(--ink);transition:opacity .6s}
+main{max-width:960px;margin:0 auto;padding:0 16px 64px;position:relative;z-index:1}
+.bar{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:8px 0 28px}
+.grid{columns:2 160px;column-gap:12px}
+.ph{break-inside:avoid;margin:0 0 12px;border-radius:14px;overflow:hidden;background:var(--card);cursor:zoom-in;display:block;width:100%;border:0;padding:0;animation:fade .8s both}
+.ph img{display:block;width:100%;height:auto}
+.empty{text-align:center;color:var(--muted);border:2px dashed var(--rose);border-radius:16px;padding:28px 20px;margin-bottom:12px}
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;padding:16px;z-index:8}
+#lb.on{display:flex}
+#lb img{max-width:100%;max-height:100%;border-radius:8px}
+#lb button{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);right:12px}
+@media (prefers-reduced-motion:reduce){h1 span,.names,.date{opacity:1;transform:none;animation:none!important}.ring{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<div id="gate">
+  <div class="ring">💍</div>
+  <h2 style="font-family:'Yeseva One',Georgia,serif;font-weight:400;font-size:2rem;margin:0">Ek surprise hai!</h2>
+  <p>Kholne ke liye neeche dabayein</p>
+  <button id="open">Surprise kholein 🎁</button>
+</div>
+
+<header id="head">
+  <h1 id="title"></h1>
+  <p class="names" id="names"></p>
+  <p class="date" id="date"></p>
+  <p id="wish" aria-live="polite"></p>
+</header>
+<main>
+  <div class="bar">
+    <button class="alt" id="cheer">Badhai do 🎉</button>
+    <button class="alt" id="snd">🔊 Music band</button>
+    <label class="btn">Photos chunein<input id="pick" type="file" accept="image/*" multiple hidden></label>
+  </div>
+  <div id="grid" class="grid"></div>
+</main>
+<div id="lb" role="dialog" aria-label="Photo"><button id="close">Band karein</button><img alt=""></div>
+
+<script>
+/* ===== Yahan apni details badlein ===== */
+const NAMES = "Didi & Jija Ji";
+const DATE_TEXT = "4 December";
+const WISHES = [
+ "Aap dono ki jodi hamesha aise hi muskurati rahe.",
+ "Pyaar, sukoon aur khushiyan aapke ghar me hamesha bani rahein.",
+ "Har saal aapka saath aur bhi mazboot ho.",
+ "Anniversary ki dher saari badhai! ❤️"
+];
+/* GitHub par photos "photos" folder me daalein, jaise: ["photos/1.jpg","photos/2.jpg"] */
+const PHOTOS = [];
+/* Apna gaana "music.mp3" naam se isi folder me daalein. Na ho to neeche wali meri banayi hui romantic dhun bajegi. */
+const MUSIC_FILE = "music.mp3";
+/* ======================================= */
+
+const $ = id => document.getElementById(id);
+$("names").textContent = NAMES; $("date").textContent = DATE_TEXT;
+"Happy Anniversary!".split(" ").forEach((w,i)=>{const s=document.createElement("span");s.textContent=w;s.style.setProperty("--i",i);$("title").appendChild(s)});
+
+/* ---- Photos ---- */
+const grid=$("grid"), lb=$("lb"), lbImg=lb.querySelector("img");
+function add(src){
+  const b=document.createElement("button"); b.className="ph"; b.type="button";
+  const i=new Image(); i.src=src; i.alt="Anniversary photo"; i.loading="lazy"; b.appendChild(i);
+  b.onclick=()=>{lbImg.src=src;lb.classList.add("on")}; grid.appendChild(b);
+}
+if(!PHOTOS.length){const e=document.createElement("div");e.className="empty";e.id="empty";
+  e.textContent="Abhi koi photo nahi hai. “Photos chunein” dabayein, ya photos folder me daal kar PHOTOS list me naam likhein.";
+  grid.parentNode.insertBefore(e,grid)}
+PHOTOS.forEach(add);
+$("pick").addEventListener("change",e=>{const x=$("empty");if(x)x.remove();[...e.target.files].forEach(f=>add(URL.createObjectURL(f)))});
+$("close").onclick=()=>lb.classList.remove("on");
+lb.addEventListener("click",e=>{if(e.target===lb)lb.classList.remove("on")});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")lb.classList.remove("on")});
+
+/* ---- Confetti + hearts ---- */
+const cv=$("fx"), cx=cv.getContext("2d"); let parts=[], raf=0;
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function size(){cv.width=innerWidth*devicePixelRatio;cv.height=innerHeight*devicePixelRatio}
+size(); addEventListener("resize",size);
+function burst(n,fromBottom){
+  if(reduce) return;
+  const d=devicePixelRatio, cols=["#ffb627","#ff6b8b","#ffffff","#b388ff","#7be0c3"], em=["❤️","💐","✨"];
+  for(let k=0;k<n;k++){
+    const heart=Math.random()<.25;
+    parts.push({x:(fromBottom?Math.random():.5)*cv.width,y:fromBottom?cv.height+20:cv.height*.3,
+      vx:(Math.random()-.5)*(fromBottom?3:14)*d,vy:(fromBottom?-(3+Math.random()*4):-(4+Math.random()*10))*d,
+      g:(fromBottom?0:.22)*d,r:Math.random()*6,vr:(Math.random()-.5)*.3,s:(6+Math.random()*6)*d,
+      c:cols[k%cols.length],t:heart?em[k%3]:null,life:200+Math.random()*80});
+  }
+  if(!raf) loop();
+}
+function loop(){
+  cx.clearRect(0,0,cv.width,cv.height);
+  parts=parts.filter(p=>p.life>0&&p.y<cv.height+60);
+  parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=p.g;p.r+=p.vr;p.life--;
+    cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.globalAlpha=Math.min(1,p.life/40);
+    if(p.t){cx.font=p.s*3+"px serif";cx.fillText(p.t,0,0)}else{cx.fillStyle=p.c;cx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2)}
+    cx.restore()});
+  raf=parts.length?requestAnimationFrame(loop):0;
+}
+$("cheer").onclick=()=>{burst(120,false);burst(30,true)};
+
+/* ---- Wishes carousel ---- */
+let wi=0; const wEl=$("wish");
+function showWish(){wEl.style.opacity=0;setTimeout(()=>{wEl.textContent=WISHES[wi%WISHES.length];wEl.style.opacity=1;wi++},600)}
+
+/* ---- Music ---- */
+let audio=null, ctx=null, synthOn=false, timer=0, playing=false;
+const NOTE={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+const hz=n=>440*Math.pow(2,((12*(+n[1]+1)+NOTE[n[0]])-69)/12);
+const BEAT=.62;
+const BARS=[
+ {c:["C3","E3","G3"],m:[["E5",0,1.5],["D5",1.5,.5],["C5",2,2]]},
+ {c:["G2","B2","D3"],m:[["D5",0,1],["E5",1,1],["D5",2,1],["B4",3,1]]},
+ {c:["A2","C3","E3"],m:[["C5",0,1.5],["B4",1.5,.5],["A4",2,2]]},
+ {c:["E2","G2","B2"],m:[["B4",0,1],["C5",1,1],["B4",2,1],["G4",3,1]]},
+ {c:["F2","A2","C3"],m:[["A4",0,1.5],["C5",1.5,.5],["A4",2,1],["C5",3,1]]},
+ {c:["C3","E3","G3"],m:[["E5",0,1],["G5",1,1],["E5",2,2]]},
+ {c:["F2","A2","C3"],m:[["A4",0,1],["C5",1,1],["D5",2,1],["C5",3,1]]},
+ {c:["G2","B2","D3"],m:[["B4",0,2],["D5",2,1.5]]}
+];
+function tone(f,t,d,type,vol,dest){
+  const o=ctx.createOscillator(),g=ctx.createGain();
+  o.type=type;o.frequency.value=f;
+  g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(vol,t+.03);g.gain.exponentialRampToValueAtTime(.0008,t+d);
+  o.connect(g);g.connect(dest);o.start(t);o.stop(t+d+.05);
+}
+function playBar(bar,t){
+  const root=hz(bar.c[0]);
+  tone(root/2,t,BEAT*1.8,"sine",.5,bus);
+  tone(root/2,t+BEAT*2,BEAT*1.8,"sine",.35,bus);
+  bar.c.forEach(n=>tone(hz(n)*2,t,BEAT*4,"sine",.07,bus));
+  for(let k=0;k<8;k++){tone(hz(bar.c[k%3])*2,t+k*BEAT/2,BEAT*.9,"triangle",.11,bus)}
+  bar.m.forEach(([n,b,l])=>{const f=hz(n),tt=t+b*BEAT;
+    tone(f,tt,BEAT*l*1.1,"sine",.32,bus);tone(f*2,tt,BEAT*.6,"sine",.06,bus)});
+}
+let bus,barIdx=0,nextT=0;
+function synth(){
+  ctx=ctx||new (window.AudioContext||window.webkitAudioContext)(); if(ctx.state==="suspended")ctx.resume();
+  const master=ctx.createGain(); master.gain.value=.3; master.connect(ctx.destination);
+  const dly=ctx.createDelay(); dly.delayTime.value=.34;
+  const fb=ctx.createGain(); fb.gain.value=.35; const wet=ctx.createGain(); wet.gain.value=.4;
+  bus=ctx.createGain(); bus.connect(master); bus.connect(dly); dly.connect(fb); fb.connect(dly); dly.connect(wet); wet.connect(master);
+  synthOn=true; barIdx=0; nextT=ctx.currentTime+.1;
+  (function sched(){ if(!synthOn)return;
+    while(nextT<ctx.currentTime+1.5){playBar(BARS[barIdx%BARS.length],nextT);nextT+=4*BEAT;barIdx++}
+    timer=setTimeout(sched,300)})();
+}
+function stopSynth(){synthOn=false;clearTimeout(timer)}
+async function startMusic(){
+  try{ audio=new Audio(MUSIC_FILE); audio.loop=true; await audio.play(); }
+  catch(e){ audio=null; synth(); }
+  playing=true; $("snd").textContent="🔊 Music band";
+}
+function toggleMusic(){
+  if(playing){ if(audio)audio.pause(); stopSynth(); playing=false; $("snd").textContent="🔈 Music chalu"; }
+  else startMusic();
+}
+$("snd").onclick=toggleMusic;
+
+/* ---- Open ---- */
+$("open").onclick=()=>{
+  $("gate").classList.add("off"); document.body.classList.add("go");
+  startMusic(); burst(160,false); setTimeout(()=>burst(60,true),700);
+  showWish(); setInterval(showWish,4500);
+  setTimeout(()=>burst(100,false),2500);
+};
+</script>
+</body>
+</html>
